@@ -1,0 +1,10 @@
+torch
+torchvision
+opencv-python
+mediapipe
+numpy
+scikit-learn
+pandas
+Pillow
+streamlit
+transformers
