@@ -34,3 +34,19 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# More model weights
+*.safetensors
+*.ckpt
+
+# Videos
+*.mp4
+*.avi
+*.mov
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Generated data files
+manifest.csv
+crop_log.csv

@@ -8,3 +8,6 @@ pandas
 Pillow
 streamlit
 transformers
+kagglehub
+facenet-pytorch
+tqdm
