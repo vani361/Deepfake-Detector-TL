@@ -19,21 +19,15 @@ from concurrent.futures.process import BrokenProcessPool
 from facenet_pytorch import MTCNN
 from tqdm import tqdm
 import kagglehub
-
+import os
+from src.video_processing.build_manifest import get_raw_root
 _WORKER_DETECTOR = None
-
-RAW_DATA_ROOT = Path(kagglehub.dataset_download("xdxd003/ff-c23")) / "FaceForensics++_C23"
-METADATA_CSV = RAW_DATA_ROOT / "csv" / "FF++_Metadata.csv"
-DATASET_DIR = RAW_DATA_ROOT/ "dataset"
-SPLITS_DIR = DATASET_DIR/ "splits"
-MANIFEST_CSV = DATASET_DIR / "manifest.csv"
 
 # Statuses that count as "finished" (deterministic, no point retrying).
 # A row that also recorded an error is NOT treated as finished, so it gets retried.
 FINAL_STATUSES = ("ok", "skipped", "partial", "low_faces")
 PROBLEM_STATUSES = ("failed", "zero", "low_faces", "partial")
 LOG_FIELDS = ["video_id", "method", "split", "saved", "status", "ambiguous_frames", "first_error"]
-
 
 # --------------------------------------------------------------------------
 # Worker setup
@@ -301,6 +295,9 @@ def run_extract_and_crop(
 
 
 if __name__ == "__main__":
+    RAW_DATA_ROOT = get_raw_root()
+    DATASET_DIR = RAW_DATA_ROOT / "dataset"
+    MANIFEST_CSV = DATASET_DIR / "manifest.csv"
 
     run_extract_and_crop(
         manifest_csv=f"{MANIFEST_CSV}",

@@ -4,23 +4,17 @@ import urllib.request
 from pathlib import Path
 import kagglehub
 import pandas as pd
-
-# download dataset
-print("Fetching dataset (downloads only if not already cached)...")
-RAW_DATA_ROOT = Path(kagglehub.dataset_download("xdxd003/ff-c23")) / "FaceForensics++_C23"
-METADATA_CSV = RAW_DATA_ROOT / "csv" / "FF++_Metadata.csv"
-
-if not METADATA_CSV.exists():
-    raise FileNotFoundError(f"Dataset incomplete: {METADATA_CSV} is missing")
-
-n_videos = sum(1 for _ in RAW_DATA_ROOT.rglob("*.mp4"))
-print(f"Dataset ready at {RAW_DATA_ROOT} ({n_videos} videos found)")
-DATASET_DIR = RAW_DATA_ROOT/ "dataset"
-SPLITS_DIR = DATASET_DIR/ "splits"
-MANIFEST_CSV = DATASET_DIR / "manifest.csv"
-
+import os
 BASE_URL = "https://raw.githubusercontent.com/ondyari/FaceForensics/master/dataset/splits"
 
+def get_raw_root() -> Path:
+    """Folder that contains csv/, dataset/ and the FF++ videos.
+    FFPP_ROOT, if set, should point directly at the FaceForensics++_C23 folder.
+    """
+    env = os.environ.get("FFPP_ROOT")
+    if env:
+        return Path(env)
+    return Path(kagglehub.dataset_download("xdxd003/ff-c23/versions/1")) / "FaceForensics++_C23"
 
 def download_official_splits(split_dir: Path) -> None:
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -32,11 +26,11 @@ def download_official_splits(split_dir: Path) -> None:
             urllib.request.urlretrieve(url, dest)
     print(f"Official splits ready in {split_dir}")
 
-def normalize_metadata(df: pd.DataFrame) -> pd.DataFrame:
+def normalize_metadata(df: pd.DataFrame, root:Path) -> pd.DataFrame:
     """Maps Kaggle FF++_Metadata.csv columns to what build_manifest expects."""
     df = df.copy()
     # Build full path to the mp4 file
-    root = Path(RAW_DATA_ROOT)
+    root = Path(root)
     df["filepath"] = df["File Path"].apply(lambda p: str(root / str(p).lstrip("/")))
 
     # Extract method (parent folder name) and video_id (filename without .mp4)
@@ -76,6 +70,7 @@ def build_manifest(
     metadata_csv: str | Path,
     split_dir: str | Path,          # folder containing train.json, val.json, test.json
     out_csv: str | Path,
+    raw_root: str| Path,
     fake_methods: tuple = ("Deepfakes", "Face2Face", "FaceSwap", "NeuralTextures"),
     train_fake_per_method: int = 180,
     eval_per_method: int = 100,
@@ -83,7 +78,7 @@ def build_manifest(
 ):
     #build some features
     raw_df = pd.read_csv(metadata_csv)
-    df = normalize_metadata(raw_df)
+    df = normalize_metadata(raw_df,raw_root)
     df = df[~df["is_corrupted"]].copy()
 
     # 1. Load official GitHub split
@@ -153,9 +148,25 @@ def build_manifest(
 
 
 if __name__ == "__main__":
+    # download dataset
+    print("Fetching dataset (downloads only if not already cached)...")
+    RAW_DATA_ROOT = get_raw_root()
+    METADATA_CSV = RAW_DATA_ROOT / "csv" / "FF++_Metadata.csv"
+
+    if not METADATA_CSV.exists():
+        raise FileNotFoundError(f"Dataset incomplete: {METADATA_CSV} is missing")
+
+    n_videos = sum(1 for _ in RAW_DATA_ROOT.rglob("*.mp4"))
+    print(f"Dataset ready at {RAW_DATA_ROOT} ({n_videos} videos found)")
+
+    DATASET_DIR = RAW_DATA_ROOT / "dataset"
+    SPLITS_DIR = DATASET_DIR / "splits"
+    MANIFEST_CSV = DATASET_DIR / "manifest.csv"
+
     download_official_splits(SPLITS_DIR)
     build_manifest(
         metadata_csv=METADATA_CSV,
         split_dir=SPLITS_DIR,
         out_csv=MANIFEST_CSV,
+        raw_root=RAW_DATA_ROOT,
     )
