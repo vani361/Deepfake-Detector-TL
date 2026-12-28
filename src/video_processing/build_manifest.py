@@ -72,7 +72,7 @@ def build_manifest(
     out_csv: str | Path,
     raw_root: str| Path,
     fake_methods: tuple = ("Deepfakes", "Face2Face", "FaceSwap", "NeuralTextures"),
-    train_fake_per_method: int = 180,
+    train_fake_per_method: int | None = None,  # was 180. None = use all
     eval_per_method: int = 100,
     seed: int = 42,
 ):
@@ -131,6 +131,9 @@ def build_manifest(
 
     # Unseen method (test identities only) + cross-domain external test(deepfakedetection folder)
     #sample for both
+    selected_parts.append(
+        select_subset("FaceShifter", source_split="val", target_split="val_unseen")
+    )
     selected_parts.append(
         select_subset("FaceShifter", source_split="test", max_samples=eval_per_method, target_split="eval_only", seed=seed))
 

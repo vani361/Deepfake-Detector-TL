@@ -229,7 +229,7 @@ def run_extract_and_crop(
     for row in df.itertuples(index=False):
         if (row.method, str(row.video_id), row.split) in done_keys:
             continue
-        n_fr = n_frames_eval if row.split in ("val", "test", "eval_only") else n_frames_train
+        n_fr = n_frames_eval if row.split in ("val", "test", "eval_only", "val_unseen") else n_frames_train
         tasks.append((
             str(row.video_id), row.label, row.method, row.split, row.filepath,
             str(out_root), n_fr, margin, size, min_prob, min_faces_ok,
@@ -293,6 +293,24 @@ def run_extract_and_crop(
     print(f"Total face crops on disk (per log): {int(full_log['saved'].sum()):,}")
     print(f"Output folder: {out_root}")
 
+
+def crop_new_video(path, detector, n_frames=16):
+    """Face crops (BGR, 224x224) of one new video (inference). Nothing is saved; an empty list means no face was found."""
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        raise OSError(f"could not open {path}")
+    wanted = set(sample_indices(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), n_frames))
+    faces = []
+    for i in range(max(wanted, default=-1) + 1):
+        if not cap.grab():
+            break
+        if i in wanted:
+            ok, frame = cap.retrieve()
+            box = detect_face(detector, frame)[0] if ok else None
+            if box is not None:
+                faces.append(crop_face(frame, box))
+    cap.release()
+    return faces
 
 if __name__ == "__main__":
     RAW_DATA_ROOT = get_raw_root()

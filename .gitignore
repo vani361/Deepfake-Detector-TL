@@ -50,3 +50,7 @@ Thumbs.db
 # Generated data files
 manifest.csv
 crop_log.csv
+
+# Per-image scores and training output
+results/finetune*/
+results/final/*_seed*.csv
