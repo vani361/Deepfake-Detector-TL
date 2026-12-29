@@ -52,6 +52,11 @@ def sample_indices(frame_count: int, n_frames: int) -> list[int]:
     return [int(rng.integers(lo, max(lo + 1, hi))) for lo, hi in zip(edges[:-1], edges[1:])]
 
 
+def too_small(h, w, det_max_side=720):
+    """MTCNN crashes if the short side is under about 20 pixels (after the downscaling in detect_face)."""
+    return min(h, w) * min(1.0, det_max_side / max(h, w)) < 21
+
+
 def detect_face(detector, frame_bgr, min_prob=0.90, det_max_side=720):
     """Returns (box, ambiguous).
 
@@ -61,6 +66,8 @@ def detect_face(detector, frame_bgr, min_prob=0.90, det_max_side=720):
     Always returns a 2-tuple.
     """
     h, w = frame_bgr.shape[:2]
+    if too_small(h, w, det_max_side):
+        return None, False
     scale = min(1.0, det_max_side / max(h, w))
     if scale < 1.0:
         small = cv2.resize(frame_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)

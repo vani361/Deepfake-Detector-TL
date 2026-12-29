@@ -78,5 +78,5 @@ if __name__ == "__main__":
     models = {}
     for m in settings["detectors"][NAME]:
         mean, std = settings["scale"][m]
-        models[f"{ft.FILES.get(m, m)}_best"] = {"mean": mean, "std": std} #each model's mean and std
+        models[f"{ft.file_name(m)}_best"] = {"mean": mean, "std": std} #each model's mean and std
     CONFIG.write_text(json.dumps({"detector": NAME, "models": models, "layer": layer}, indent=2) + "\n")

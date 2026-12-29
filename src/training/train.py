@@ -51,11 +51,13 @@ CACHE = Path.home() / ".cache/kagglehub/datasets"
 FFPP = Path(os.environ.get("FFPP_CROPS", CACHE / "xdxd003/ff-c23/versions/1/FaceForensics++_C23/dataset/cropped_m30_s224_p90"))
 KAGGLE = Path(os.environ.get("KAGGLE_CROPS", CACHE / "manjilkarki/deepfake-and-real-images/versions/1/cropped_m30_s224_p90"))
 
+REPO = "vanipatel/deepfake-runs"      # Hugging Face repo with the trained models
+
 BATCH_SIZE, LR, WEIGHT_DECAY = 32, 3e-5, 0.05
 VAL_FRAMES = 4                  # frames per val video during training; final scoring uses all
 SIZE, WORKERS = 224, 4
 
-DEVICE = "cuda" if torch.cuda.is_available() else "mps"
+DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 CUDA = DEVICE == "cuda"
 
 # On the Mac GPU (torch 2.6), a normalization layer whose input needs no gradient gets a badly wrong gradient itself.
@@ -194,15 +196,31 @@ def summarize(pred):
 # ================================================================
 # ONE RUN
 # ================================================================
-def train_run(run, seed=0, test=False):
+def already_trained(tag, folder, check_hf=True):
+    """Where the finished model is (this computer or Hugging Face), or None. The _ffpp_val.csv is written last."""
+    done = f"{tag}_ffpp_val.csv"
+    if (folder / done).exists():
+        return folder
+    if check_hf:
+        from huggingface_hub import HfApi
+        try:
+            if HfApi().file_exists(REPO, f"finetune_full/{done}"):
+                return f"Hugging Face ({REPO})"
+        except Exception as e:          # no internet or no access: treat it as not trained
+            print(f"Could not check Hugging Face: {type(e).__name__}")
+    return None
+
+
+def train_run(run, seed=0, test=False, retrain=False):
     from transformers import AutoImageProcessor, AutoModelForImageClassification, get_cosine_schedule_with_warmup
 
     OUT = ROOT / "results" / ("finetune_test" if test else "finetune_full")     # test and full runs get separate folders
     WARMUP, EVAL_EVERY = (2, 10) if test else (200, 250)
-    OUT.mkdir(parents=True, exist_ok=True)
-    if (OUT / f"{run}_seed{seed}_ffpp_val.csv").exists():
-        print(run, "is already finished, skipping")
+    found = already_trained(f"{run}_seed{seed}", OUT, check_hf=not (test or retrain))
+    if found:
+        print(f"{run} seed {seed} is already trained, skipping. Found in: {found}")
         return
+    OUT.mkdir(parents=True, exist_ok=True)
     has_kaggle = (KAGGLE / "manifest.csv").exists()
     print("Kaggle crops found:", has_kaggle)
     MODEL, sources, STEPS = RUNS[run]
@@ -308,9 +326,10 @@ if __name__ == "__main__":
     parser.add_argument("runs", nargs="*", help="run names; none = every run, one after another")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--retrain", action="store_true", help="train even if the model is already on Hugging Face")
     args = parser.parse_args()
     unknown = [name for name in args.runs if name not in RUNS]
     if unknown:
         parser.error(f"unknown run {', '.join(unknown)}. Choose from: {', '.join(RUNS)}")
     for name in args.runs or RUNS:          # finished runs are skipped, interrupted ones continue
-        train_run(name, args.seed, args.test)
+        train_run(name, args.seed, args.test, args.retrain)
