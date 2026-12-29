@@ -1,6 +1,6 @@
 """
 Extra final test: DeepFakeDetection (100 fakes held out from training and validation).
-Uses the scaling and cutoffs already fixed in results/final/settings.json; nothing is chosen here.
+Uses the scaling and cutoffs already fixed in results/settings.json; nothing is chosen here.
 Run after final_test OPEN:  python -m src.training.final_test_dfd
 (add the word check to only count the images)
 
@@ -33,10 +33,10 @@ def main():
     if sys.argv[1:] == ["check"]:
         return
     settings = json.loads(ft.SETTINGS.read_text()) #read frozen settings
-    if ft.show_saved(settings["detectors"], "dfd"): #already tested: show the tables and stop
+    if ft.already_finished(settings["detectors"], "test", [NAME]): #already tested: show the tables and stop
         return
     ft.load_images = lambda name, split: d #final_test now scores these images
-    ft.report(settings["detectors"], settings, "test", names=[NAME], title="dfd") #uses test script's report function
+    ft.report(settings["detectors"], settings, "test", names=[NAME]) #uses test script's report function
 
 
 if __name__ == "__main__":

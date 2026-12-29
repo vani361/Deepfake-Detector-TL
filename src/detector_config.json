@@ -1,11 +1,11 @@
 {
   "detector": "T1fix+J_seed0",
   "models": {
-    "T1fix_seed0_best": {
+    "T1fix_seed0": {
       "mean": -0.04896912349935235,
       "std": 1.338928955859202
     },
-    "Jsnap_seed0_best": {
+    "J_seed0": {
       "mean": 4.199992936678733,
       "std": 5.81569587358026
     }

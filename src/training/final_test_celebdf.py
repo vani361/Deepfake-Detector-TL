@@ -1,6 +1,6 @@
 """
 Extra final test: the official Celeb-DF v2 test list (new people, new videos, new fake method).
-Uses the scaling and cutoffs already fixed in results/final/settings.json; nothing is trained or chosen here.
+Uses the scaling and cutoffs already fixed in results/settings.json; nothing is trained or chosen here.
 
   python -m src.training.final_test_celebdf check     crops a few videos and loads one model, but shows no scores
   python -m src.training.final_test_celebdf           the real test
@@ -55,7 +55,7 @@ def main():
     assert check or not sys.argv[1:], "Use no word (the real test) or check"
     settings = json.loads(ft.SETTINGS.read_text())
     detectors = {k: m for k, m in settings["detectors"].items() if not k.startswith(SKIP)}
-    if not check and ft.show_saved(detectors, "celebdf"):        # already tested: show the tables and stop
+    if not check and ft.already_finished(detectors, "test", ["celebdf"]):        # already tested: show the tables and stop
         return
     d = load_list()
     print(d.groupby(["label", "method"]).size().to_string(), f"\n{len(d)} videos, using {ft.DEVICE}", flush=True)
@@ -73,7 +73,7 @@ def main():
         print(f"Check finished: {len(images)} faces cropped and the model loads. No scores shown.")
         return
     ft.load_images = lambda name, split: images
-    ft.report(detectors, settings, "test", names=["celebdf"], title="celebdf") #uses test script's report function
+    ft.report(detectors, settings, "test", names=["celebdf"]) #uses test script's report function
 
 
 if __name__ == "__main__":
