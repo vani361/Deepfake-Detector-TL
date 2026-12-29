@@ -1,0 +1,2 @@
+seed,auc,low,high,accuracy,fakes_caught,real_flagged,auc_Deepfakes,auc_Face2Face,auc_FaceSwap,auc_NeuralTextures
+0,0.9731,0.9591,0.9841,0.925,0.9214,0.0714,0.9794,0.9816,0.9897,0.9416

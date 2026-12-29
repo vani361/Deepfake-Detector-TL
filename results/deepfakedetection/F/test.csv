@@ -1,0 +1,2 @@
+seed,auc,low,high,accuracy,fakes_caught,real_flagged
+0,0.9724,0.9554,0.9874,0.9043,0.88,0.0714

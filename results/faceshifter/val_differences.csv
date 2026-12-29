@@ -1,0 +1,15 @@
+comparison,auc_difference,low,high
+T1fix+J_seed0 - T1fix+J_seed1,0.0231,0.0068,0.0401
+T1fix+J_seed0 - T1fix+J_seed2,0.0431,0.0241,0.0627
+T1fix+J_seed0 - L2K+J_seed0,0.0509,0.0325,0.0709
+T1fix+J_seed0 - L2K+J_seed1,0.0783,0.0585,0.1004
+T1fix+J_seed0 - L2K+J_seed2,0.1046,0.0795,0.1316
+T1fix+J_seed0 - T1fix_seed0,-0.0045,-0.0247,0.0146
+T1fix+J_seed0 - J_seed0,0.1738,0.1256,0.2211
+T1fix+J_seed0 - T1fix_seed1,-0.0117,-0.0352,0.0132
+T1fix+J_seed0 - J_seed1,0.2656,0.2224,0.313
+T1fix+J_seed0 - T1fix_seed2,0.0084,-0.0171,0.0336
+T1fix+J_seed0 - J_seed2,0.2532,0.2073,0.3006
+T1fix+J_seed0 - L2_seed0,0.0603,0.0269,0.0916
+T1fix+J_seed0 - H_seed0,0.1613,0.1185,0.2099
+T1fix+J_seed0 - F_seed0,0.2786,0.2279,0.3341
