@@ -124,21 +124,24 @@ def draws(d, n=1000):
     Repeats the calculation 1,000 times on random re-picks of the people in the videos,
     which gives the low and high range around each AUC (bootstrapping).
     """
-    person = d["video"].str.split("_").str[0] if d["method"].nunique() > 2 or "FaceShifter" in set(d["method"]) else d["video"]
+    images = set(d["method"]) <= {"real", "fake"}       # Kaggle images have no person name
+    person = d["video"] if images else d["video"].str.split("_").str[0]
     code = pd.factorize(person)[0]
     order, rng = np.argsort(code, kind="stable"), np.random.default_rng(0)
     groups = np.split(order, np.cumsum(np.bincount(code))[:-1])
     return [np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))]) for _ in range(n)]
 
 
-def report(detectors, settings, split):
+def report(detectors, settings, split, names=("ffpp", "kaggle", "faceshifter"), title=None):
+    """names: the datasets to report. title: start of the file names of the saved tables (normally the split)."""
+    title = title or split
     #4tables : summary,averages,methods,differences
     rows, diffs, methods = [], [], []
 
     #reference detector (for comparison)
     first = f"{'+'.join(FINAL)}_seed{SEEDS[0]}"
 
-    for name in ("ffpp", "kaggle", "faceshifter"):
+    for name in names:
         scored = {k: detector_scores(m, name, split, settings["scale"]) for k, m in detectors.items()}
         d0 = scored[first] #score table of reference detector
 
@@ -169,14 +172,17 @@ def report(detectors, settings, split):
         seeds=("auc", "size"), auc=("auc", "mean"), accuracy=("accuracy", "mean"),
         fakes_caught=("fakes_caught", "mean"), real_flagged=("real_flagged", "mean")).reset_index()
 
-    for title, t in tables.items():
-        t.round(4).to_csv(OUT / f"{split}_{title}.csv", index=False)
-        print(f"\n===== {split} {title}\n{t.round(3).to_string(index=False)}")
+    for kind, t in tables.items():
+        if t.empty:                 # the methods table is only for ffpp
+            continue
+        t.round(4).to_csv(OUT / f"{title}_{kind}.csv", index=False)
+        print(f"\n===== {title} {kind}\n{t.round(3).to_string(index=False)}")
 
 
 def show_saved(detectors, split):
     """Show the saved tables if this step was already finished for the same detectors."""
-    files = {title: OUT / f"{split}_{title}.csv" for title in ("summary", "methods", "differences", "averages")}
+    names = ["summary", "differences", "averages"] + (["methods"] if split in ("val", "test") else [])
+    files = {title: OUT / f"{split}_{title}.csv" for title in names}
     if not all(f.exists() for f in files.values()) or set(pd.read_csv(files["summary"])["detector"]) != set(detectors):
         return False
     for title, f in files.items():

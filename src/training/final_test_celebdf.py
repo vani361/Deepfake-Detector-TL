@@ -12,9 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
 from tqdm import tqdm
 
 import src.video_processing.extract_and_crop as ec
@@ -52,31 +50,13 @@ def crop(job):
     return len(list(folder.glob("*.png")))
 
 
-def report(settings, detectors):
-    rows, picks = [], None
-    for k, members in detectors.items():
-        d = ft.detector_scores(members, "celebdf", "test", settings["scale"])
-        s, y, cutoff = d["score"].to_numpy(), d["label"].to_numpy(), settings["cutoff"][k]["video"]
-        if picks is None:       # resample people, keeping each person's videos together (YouTube videos count one by one)
-            person = d["video"].str.split("_").str[0].where(d["method"] != "YouTube-real", "youtube" + d["video"])
-            code, rng = pd.factorize(person)[0], np.random.default_rng(0)
-            groups = [np.flatnonzero(code == c) for c in range(code.max() + 1)]
-            picks = [np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))]) for _ in range(1000)]
-        boot = [roc_auc_score(y[i], s[i]) for i in picks if 0 < y[i].mean() < 1]
-        flagged = (d["score"] >= cutoff).groupby(d["method"]).mean()
-        rows.append((k, roc_auc_score(y, s), *np.percentile(boot, [2.5, 97.5]), (s[y == 1] >= cutoff).mean(),
-                     (s[y == 0] >= cutoff).mean(), flagged["Celeb-real"], flagged["YouTube-real"]))
-    t = pd.DataFrame(rows, columns=["detector", "auc", "low", "high", "fakes_caught", "real_flagged", "celeb_real_flagged", "youtube_real_flagged"])
-    g = t.drop(columns=["low", "high"]).assign(detector=t["detector"].str.rsplit("_seed", n=1).str[0]).groupby("detector", sort=False)
-    a = g.mean().assign(seeds=g.size()).reset_index()
-    for title, x in (("summary", t), ("averages", a)):
-        x.round(4).to_csv(ft.OUT / f"celebdf_{title}.csv", index=False)
-        print(f"\n===== celebdf {title}\n{x.round(3).to_string(index=False)}")
-
-
 def main():
     check = sys.argv[1:] == ["check"]
     assert check or not sys.argv[1:], "Use no word (the real test) or check"
+    settings = json.loads(ft.SETTINGS.read_text())
+    detectors = {k: m for k, m in settings["detectors"].items() if not k.startswith(SKIP)}
+    if not check and ft.show_saved(detectors, "celebdf"):        # already tested: show the tables and stop
+        return
     d = load_list()
     print(d.groupby(["label", "method"]).size().to_string(), f"\n{len(d)} videos, using {ft.DEVICE}", flush=True)
     if check:
@@ -93,8 +73,7 @@ def main():
         print(f"Check finished: {len(images)} faces cropped and the model loads. No scores shown.")
         return
     ft.load_images = lambda name, split: images
-    settings = json.loads(ft.SETTINGS.read_text())
-    report(settings, {k: m for k, m in settings["detectors"].items() if not k.startswith(SKIP)})
+    ft.report(detectors, settings, "test", names=["celebdf"], title="celebdf") #uses test script's report function
 
 
 if __name__ == "__main__":
